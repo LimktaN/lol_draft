@@ -245,3 +245,35 @@ def test_chat_is_last_on_mobile_and_beside_board_on_pc(draft, screen_size):
         assert chat["y"] >= ban["y"] + ban["height"]
     else:
         assert chat["x"] >= board["x"] + board["width"] and abs(chat["y"] - board["y"]) < 5
+
+
+def test_draw_buttons_change_to_redraw_after_drawing(draft):
+    def expect_labels(team, all_positions, a, b):
+        for name, text in {
+            "draw-teams": f"팀 {team}", "draw-pos-all": f"전체 포지션 {all_positions}",
+            "draw-pos-A": f"1팀 포지션 {a}", "draw-pos-B": f"2팀 포지션 {b}",
+        }.items():
+            target = draft.id(name)
+            expect(target.locator(".label") if target.locator(".label").count() else target).to_have_text(text)
+
+    first, again = "추첨하기", "재추첨하기"
+    expect(draft.id("step-players").locator(".label")).to_have_text("참가자 입력하기")
+    expect_labels(first, first, first, first)
+    draft.fill_players()
+    draft.draw_teams()
+    expect_labels(again, first, first, first)
+    draft.id("draw-pos-A").click()
+    expect_labels(again, first, again, first)
+    draft.id("draw-pos-B").click()
+    expect_labels(again, again, again, again)
+    draft.draw_teams()  # 팀을 다시 뽑으면 포지션은 처음부터 정한다
+    expect_labels(again, first, first, first)
+
+
+def test_finished_step_shows_check_emoji(draft):
+    number = draft.id("step-players").locator(".num")
+    mark = "e => getComputedStyle(e, '::before').content"
+    assert number.evaluate(mark) == "none"
+    draft.fill_players()
+    expect(draft.id("step-players")).to_have_class("done")
+    assert number.evaluate(mark) == '"✅"'

@@ -434,6 +434,8 @@ $('reset-chat').addEventListener('click', () => confirmThen('채팅과 조작 �
 }));
 
 /* ---------- 진행 순서 ---------- */
+const drawLabel = (target, drawn) => `${target} ${drawn ? '재추첨하기' : '추첨하기'}`;
+
 // 다음에 눌러야 할 단계를 강조하고, 끝난 단계에는 완료 표시를 한다.
 function renderSteps({ players }) {
   const done = [
@@ -441,6 +443,12 @@ function renderSteps({ players }) {
     hasTeams(players),
     hasTeams(players) && players.every((p) => p.pos),
   ];
+  $('draw-teams').querySelector('.label').textContent = drawLabel('팀', done[1]);
+  $('draw-pos-all').querySelector('.label').textContent = drawLabel('전체 포지션', done[2]);
+  for (const t of TEAMS) {
+    const drawn = done[1] && players.every((p) => p.team !== t || p.pos);
+    $(`draw-pos-${t}`).textContent = drawLabel(`${TEAM_LABEL[t]} 포지션`, drawn);
+  }
   const next = done.indexOf(false);
   ['step-players', 'draw-teams', 'draw-pos-all'].forEach((id, i) => {
     $(id).classList.toggle('done', done[i]);

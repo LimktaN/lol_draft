@@ -6,7 +6,7 @@
   <meta name="description" content="리그 오브 레전드 5:5 내전 팀과 포지션 추첨">
   <title>LOL Draft</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234c9bff' d='M2 4h9v16H2z'/%3E%3Cpath fill='%23ff6b61' d='M13 4h9v16h-9z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <header class="top">
@@ -26,17 +26,17 @@
       </div>
 
       <ol class="steps" id="steps" aria-label="진행 순서">
-        <li><button type="button" id="step-players" data-testid="step-players"><span class="num">1</span><span>참가자 입력</span></button></li>
-        <li><button type="button" id="draw-teams" data-testid="draw-teams"><span class="num">2</span><span>팀 추첨</span></button></li>
-        <li><button type="button" id="draw-pos-all" data-testid="draw-pos-all"><span class="num">3</span><span>전체 포지션 추첨</span></button></li>
+        <li><button type="button" id="step-players" data-testid="step-players"><span class="num">1</span><span class="label">참가자 입력하기</span></button></li>
+        <li><button type="button" id="draw-teams" data-testid="draw-teams"><span class="num">2</span><span class="label">팀 추첨하기</span></button></li>
+        <li><button type="button" id="draw-pos-all" data-testid="draw-pos-all"><span class="num">3</span><span class="label">전체 포지션 추첨하기</span></button></li>
       </ol>
       <p class="message" id="message" data-testid="message" role="status"></p>
 
       <div class="board" id="board">
         <div class="side side-a"><h3>1팀</h3><ol id="team-A" data-testid="team-A"></ol>
-          <button type="button" id="draw-pos-A" data-testid="draw-pos-A">1팀 포지션 추첨</button></div>
+          <button type="button" id="draw-pos-A" data-testid="draw-pos-A">1팀 포지션 추첨하기</button></div>
         <div class="side side-b"><h3>2팀</h3><ol id="team-B" data-testid="team-B"></ol>
-          <button type="button" id="draw-pos-B" data-testid="draw-pos-B">2팀 포지션 추첨</button></div>
+          <button type="button" id="draw-pos-B" data-testid="draw-pos-B">2팀 포지션 추첨하기</button></div>
       </div>
 
       <form class="swap" id="swap" data-testid="swap" hidden>
@@ -123,6 +123,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=2"></script>
+  <script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>
