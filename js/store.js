@@ -76,3 +76,4 @@ export const onFeed = (...args) => backend.onFeed(...args);
 export const addLog = (nick, text) => backend.addFeed('logs', { nick, text: text.slice(0, LOG_MAX) });
 export const addChat = (nick, text) => backend.addFeed('chat', { nick, text: text.slice(0, CHAT_MAX) });
 export const clearChat = () => backend.clearFeed('chat');
+export const clearLogs = () => backend.clearFeed('logs');

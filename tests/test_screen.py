@@ -161,6 +161,15 @@ def test_reset_clears_only_its_scope(draft, name, remains):
     expect(draft.feed.locator("li.chat")).to_have_count(chat)
 
 
+def test_chat_reset_also_clears_logs(draft):
+    draft.fill_players()
+    draft.chat("안녕")
+    expect(draft.feed.locator("li")).to_have_count(2)
+    draft.reset("chat")
+    expect(draft.feed.locator("li")).to_have_count(1)
+    expect(draft.feed).to_contain_text("채팅을 초기화했습니다.")
+
+
 def test_reset_can_be_cancelled(draft):
     draft.fill_players()
     draft.id("reset-all").click()
@@ -187,3 +196,52 @@ def test_layout_has_no_horizontal_scroll(draft):
 
 def test_riot_notice_is_visible(draft):
     expect(draft.page.locator("footer")).to_contain_text("라이엇 게임즈가 보증하거나 후원하지 않습니다")
+
+
+def test_steps_show_what_to_press_next(draft):
+    steps = [draft.id(name) for name in ("step-players", "draw-teams", "draw-pos-all")]
+
+    def expect_progress(done):
+        for i, step in enumerate(steps):
+            expect(step).to_have_class("done" if i < done else "next" if i == done else "")
+
+    expect_progress(0)
+    steps[0].click()
+    expect(draft.id("bulk-names")).to_be_focused()
+    draft.fill_players()
+    expect_progress(1)
+    draft.draw_teams()
+    expect_progress(2)
+    draft.draw_positions()
+    expect_progress(3)
+    draft.reset("teams")
+    expect_progress(1)
+
+
+def test_swap_buttons_are_shown_only_for_other_team(draft):
+    draft.draw_all()
+    draft.seat_button("A", 1).click()
+    expect(draft.id("team-A").locator("button")).to_have_text(["선택됨"])
+    expect(draft.id("team-B").locator("button")).to_have_text(["맞교환"] * 5)
+    draft.seat_button("A", 1).click()
+    expect(draft.id("team-A").locator("button")).to_have_text(["교체"] * 5)
+
+
+def test_action_buttons_look_like_buttons(draft):
+    """테두리가 배경과 구분되지 않으면 글자처럼 보이므로 색이 있는지 확인한다."""
+    draft.draw_all()
+    buttons = draft.page.locator("[id^='reset-'], .seat-button, #nick-change, [data-testid='distribute']")
+    expect(buttons).to_have_count(18)
+    for style in buttons.evaluate_all(
+        "els => els.map(e => { const s = getComputedStyle(e); return [s.borderTopColor, s.borderTopWidth]; })"
+    ):
+        assert style[0] != "rgba(0, 0, 0, 0)" and style[1] == "1px", style
+
+
+def test_chat_is_last_on_mobile_and_beside_board_on_pc(draft, screen_size):
+    box = lambda name: draft.page.locator(f".{name}-section").bounding_box()
+    chat, board, ban = box("chat"), box("board"), box("ban")
+    if screen_size == "mobile":
+        assert chat["y"] >= ban["y"] + ban["height"]
+    else:
+        assert chat["x"] >= board["x"] + board["width"] and abs(chat["y"] - board["y"]) < 5

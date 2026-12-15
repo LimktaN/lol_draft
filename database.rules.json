@@ -36,6 +36,7 @@
         }
       },
       "logs": {
+        ".write": "!newData.exists()",
         "$id": {
           ".write": "!data.exists() && newData.exists()",
           ".validate": "newData.hasChildren(['nick', 'text', 'at'])",

@@ -3,7 +3,7 @@ import {
   assertLocksValid, drawPositions, drawTeams, duplicateIndexes, hasTeams, swapPlayers,
 } from './draw.js';
 import {
-  CHAT_MAX, NAME_MAX, addChat, addLog, clearChat, connect, emptyPlayer, emptyPlayers, getState, isLocal, onFeed, update,
+  CHAT_MAX, NAME_MAX, addChat, addLog, clearChat, clearLogs, connect, emptyPlayer, emptyPlayers, getState, isLocal, onFeed, update,
 } from './store.js';
 import { loadChampions, matches } from './champions.js';
 import { positionIcon } from './icons.js';
@@ -210,15 +210,19 @@ function seat(player, index) {
   }
   const name = el('span', { className: 'name', textContent: player.name || '(이름 없음)' });
   const selecting = swapIndex !== null;
+  const selected = swapIndex === index;
+  const li = el('li', {}, badge, name);
+  li.classList.toggle('selected', selected);
+  // 맞교환은 상대 팀과만 하므로 같은 팀에는 버튼을 보여주지 않는다.
+  if (selecting && !selected && player.team === getState().players[swapIndex].team) return li;
   const button = el('button', {
     type: 'button',
-    className: 'quiet small',
-    textContent: !selecting ? '교체' : swapIndex === index ? '선택됨' : '맞교환',
+    className: `seat-button small${selected ? ' accent' : ''}`,
+    textContent: !selecting ? '교체' : selected ? '선택됨' : '맞교환',
     ariaLabel: `${player.name} ${selecting ? '맞교환' : '교체'}`,
   });
   button.addEventListener('click', () => onSeatClick(index));
-  const li = el('li', {}, badge, name, button);
-  li.classList.toggle('selected', swapIndex === index);
+  li.append(button);
   return li;
 }
 
@@ -247,7 +251,7 @@ function renderBoard({ players, rev }) {
   }
   shown = { rev, A: seatKey(players, 'A'), B: seatKey(players, 'B') };
   $('swap').hidden = swapIndex === null;
-  if (swapIndex !== null) $('swap-text').textContent = `${players[swapIndex].name}: 맞교환할 사람을 누르거나 새 이름을 입력하세요.`;
+  if (swapIndex !== null) $('swap-text').textContent = `${players[swapIndex].name}: 맞교환할 상대 팀 사람을 누르거나 새 이름을 입력하세요.`;
 }
 
 function onSeatClick(index) {
@@ -410,19 +414,48 @@ $('reset-positions').addEventListener('click', () => confirmThen('포지션 결�
 $('reset-banned').addEventListener('click', () => confirmThen('사용 불가 챔피언을 모두 지울까요?', () => {
   operate(() => ({ banned: [] }), { target: 'ban-message', log: '사용 불가 챔피언을 초기화했습니다.', done: '사용 불가 챔피언을 초기화했습니다.' });
 }));
-$('reset-chat').addEventListener('click', () => confirmThen('채팅 메시지를 모두 지울까요? 되돌릴 수 없으며, 조작 기록은 남습니다.', async () => {
+$('reset-chat').addEventListener('click', () => confirmThen('채팅과 조작 기록을 모두 지울까요? 되돌릴 수 없습니다.', async () => {
   if (!connected || !(await ensureNick())) return;
   try {
     await clearChat();
-    await addLog(nick, '채팅을 초기화했습니다.');
   } catch (e) {
     console.error(e);
     say('채팅을 지우지 못했습니다.', true, 'chat-message');
+    return;
+  }
+  try {
+    await clearLogs();
+    await addLog(nick, '채팅을 초기화했습니다.');
+    say('', false, 'chat-message');
+  } catch (e) {
+    console.error(e);
+    say('채팅은 지웠지만 조작 기록은 지우지 못했습니다. Firebase 보안 규칙을 확인해 주세요.', true, 'chat-message');
   }
 }));
 
+/* ---------- 진행 순서 ---------- */
+// 다음에 눌러야 할 단계를 강조하고, 끝난 단계에는 완료 표시를 한다.
+function renderSteps({ players }) {
+  const done = [
+    players.every((p) => p.name) && !duplicateIndexes(players).size,
+    hasTeams(players),
+    hasTeams(players) && players.every((p) => p.pos),
+  ];
+  const next = done.indexOf(false);
+  ['step-players', 'draw-teams', 'draw-pos-all'].forEach((id, i) => {
+    $(id).classList.toggle('done', done[i]);
+    $(id).classList.toggle('next', i === next);
+    if (i === next) $(id).setAttribute('aria-current', 'step'); else $(id).removeAttribute('aria-current');
+  });
+}
+$('step-players').addEventListener('click', () => {
+  $('players-title').scrollIntoView({ behavior: 'smooth' });
+  $('bulk-names').focus({ preventScroll: true });
+});
+
 /* ---------- 시작 ---------- */
 function render(state) {
+  renderSteps(state);
   renderPlayers(state);
   renderBoard(state);
   renderBanned(state);
