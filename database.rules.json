@@ -1,0 +1,50 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "draft": {
+      ".read": true,
+      "state": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['players', 'rev'])",
+        "rev": { ".validate": "newData.isNumber()" },
+        "players": {
+          "$index": {
+            ".validate": "$index.matches(/^[0-9]$/) && newData.hasChildren(['name'])",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "teamLock": { ".validate": "newData.isString() && newData.val().matches(/^(A|B)$/)" },
+            "team": { ".validate": "newData.isString() && newData.val().matches(/^(A|B)$/)" },
+            "posLock": { ".validate": "newData.isString() && newData.val().matches(/^(TOP|JUNGLE|MID|BOTTOM|SUPPORT)$/)" },
+            "pos": { ".validate": "newData.isString() && newData.val().matches(/^(TOP|JUNGLE|MID|BOTTOM|SUPPORT)$/)" },
+            "$other": { ".validate": false }
+          }
+        },
+        "banned": {
+          "$index": { ".validate": "$index.matches(/^[0-9][0-9]?[0-9]?$/) && newData.isString() && newData.val().length <= 30 && newData.val().matches(/^[A-Za-z0-9]+$/)" }
+        },
+        "$other": { ".validate": false }
+      },
+      "chat": {
+        ".write": "!newData.exists()",
+        "$id": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['nick', 'text', 'at'])",
+          "nick": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
+          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
+          "at": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      },
+      "logs": {
+        "$id": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['nick', 'text', 'at'])",
+          "nick": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
+          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+          "at": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="리그 오브 레전드 5:5 내전 팀과 포지션 추첨">
+  <title>LOL Draft</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234c9bff' d='M2 4h9v16H2z'/%3E%3Cpath fill='%23ff6b61' d='M13 4h9v16h-9z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>LOL Draft</h1>
+    <span class="connection" id="connection" data-testid="connection" role="status">연결 중</span>
+    <button type="button" class="quiet" id="reset-all" data-testid="reset-all">전체 초기화</button>
+  </header>
+
+  <main>
+    <section class="board-section" aria-labelledby="board-title">
+      <div class="section-head">
+        <h2 id="board-title">대진</h2>
+        <div class="actions">
+          <button type="button" class="quiet" id="reset-teams" data-testid="reset-teams">팀 초기화</button>
+          <button type="button" class="quiet" id="reset-positions" data-testid="reset-positions">포지션 초기화</button>
+        </div>
+      </div>
+
+      <div class="board" id="board">
+        <div class="side side-a"><h3>1팀</h3><ol id="team-A" data-testid="team-A"></ol>
+          <button type="button" id="draw-pos-A" data-testid="draw-pos-A">1팀 포지션 추첨</button></div>
+        <div class="side side-b"><h3>2팀</h3><ol id="team-B" data-testid="team-B"></ol>
+          <button type="button" id="draw-pos-B" data-testid="draw-pos-B">2팀 포지션 추첨</button></div>
+      </div>
+
+      <form class="swap" id="swap" data-testid="swap" hidden>
+        <p id="swap-text"></p>
+        <div class="swap-row">
+          <input id="swap-name" data-testid="swap-name" maxlength="12" autocomplete="off" placeholder="새 참가자 이름" aria-label="새 참가자 이름">
+          <button type="submit">새 인원으로 교체</button>
+          <button type="button" class="quiet" id="swap-cancel">취소</button>
+        </div>
+      </form>
+
+      <div class="draw-row">
+        <button type="button" class="primary" id="draw-teams" data-testid="draw-teams">팀 추첨</button>
+        <button type="button" class="primary" id="draw-pos-all" data-testid="draw-pos-all">전체 포지션 추첨</button>
+      </div>
+      <p class="message" id="message" data-testid="message" role="status"></p>
+    </section>
+
+    <section class="chat-section" aria-labelledby="chat-title">
+      <div class="section-head">
+        <h2 id="chat-title">채팅</h2>
+        <div class="actions"><button type="button" class="quiet" id="reset-chat" data-testid="reset-chat">채팅 초기화</button></div>
+      </div>
+      <div class="feed" id="feed" tabindex="0" aria-label="채팅과 조작 기록">
+        <button type="button" class="quiet small" id="chat-more" data-testid="chat-more" hidden>이전 대화 더 보기</button>
+        <p class="hint" id="feed-empty">아직 대화가 없습니다. 추첨 같은 조작도 여기에 기록됩니다.</p>
+        <ul id="feed-list" data-testid="feed"></ul>
+      </div>
+      <div class="nick-row"><span id="nick-label" data-testid="nick-label"></span>
+        <button type="button" class="quiet small" id="nick-change" data-testid="nick-change"></button></div>
+      <form class="chat-form" id="chat-form">
+        <input id="chat-input" data-testid="chat-input" autocomplete="off" placeholder="메시지 입력" aria-label="메시지">
+        <button type="submit" data-testid="chat-send">보내기</button>
+      </form>
+      <p class="message" id="chat-message" role="status"></p>
+    </section>
+
+    <section class="players-section" aria-labelledby="players-title">
+      <div class="section-head">
+        <h2 id="players-title">참가자</h2>
+        <span class="count" id="player-count" data-testid="player-count"></span>
+        <div class="actions"><button type="button" class="quiet" id="reset-players" data-testid="reset-players">참가자 초기화</button></div>
+      </div>
+      <form class="bulk" id="bulk">
+        <textarea id="bulk-names" data-testid="bulk-names" rows="2" placeholder="이름을 쉼표나 줄바꿈으로 구분해 입력 (예: 철수, 영희, 민수)" aria-label="참가자 이름 한 번에 입력"></textarea>
+        <button type="submit" data-testid="distribute">참가자 분배</button>
+      </form>
+      <p class="message" id="players-message" data-testid="players-message" role="status"></p>
+      <ol class="players" id="players"></ol>
+    </section>
+
+    <section class="ban-section" aria-labelledby="ban-title">
+      <div class="section-head">
+        <h2 id="ban-title">사용 불가 챔피언</h2>
+        <span class="count" id="ban-count" data-testid="ban-count"></span>
+        <div class="actions"><button type="button" class="quiet" id="reset-banned" data-testid="reset-banned">챔피언 초기화</button></div>
+      </div>
+      <p class="hint">피어리스 드래프트: 한 번 사용한 챔피언은 양 팀 모두 다시 쓸 수 없습니다.</p>
+      <ul class="banned" id="banned" data-testid="banned"></ul>
+      <input type="search" id="champ-search" data-testid="champ-search" autocomplete="off" placeholder="챔피언 검색 (예: 아리, ㅇㄹ, ahri)" aria-label="챔피언 검색">
+      <div class="champs" id="champs" data-testid="champs"></div>
+      <p class="hint" id="champ-status" role="status"></p>
+      <p class="message" id="ban-message" role="status"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>LOL Draft는 비상업적 팬 프로젝트이며, 라이엇 게임즈가 보증하거나 후원하지 않습니다. League of Legends와 관련 이미지의 권리는 Riot Games, Inc.에 있습니다.</p>
+  </footer>
+
+  <dialog id="confirm" data-testid="confirm" aria-labelledby="confirm-text">
+    <form method="dialog">
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="quiet">취소</button>
+        <button value="ok" class="danger" data-testid="confirm-ok">초기화</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="nick-dialog" data-testid="nick-dialog" aria-labelledby="nick-title">
+    <form id="nick-form">
+      <p id="nick-title">채팅과 조작 기록에 표시할 닉네임을 입력하세요.</p>
+      <input id="nick-input" data-testid="nick-input" required autocomplete="off" aria-label="닉네임">
+      <div class="dialog-actions">
+        <button type="button" class="quiet" id="nick-cancel">취소</button>
+        <button type="submit" class="primary" data-testid="nick-ok">확인</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
