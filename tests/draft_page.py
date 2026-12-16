@@ -65,13 +65,9 @@ class DraftPage:
     def seat_button(self, team, row):
         return self.seats(team).nth(row).locator("button")
 
-    # 챔피언, 채팅, 초기화
+    # 챔피언, 초기화
     def champion(self, name):
         return self.id("champs").get_by_role("button", name=name, exact=True)
-
-    def chat(self, text):
-        self.id("chat-input").fill(text)
-        self.id("chat-send").click()
 
     def reset(self, name):
         self.id(f"reset-{name}").click()

@@ -2,7 +2,6 @@
 import { DrawError, PLAYER_COUNT, POSITIONS, TEAMS } from './draw.js';
 
 export const NAME_MAX = 12;
-export const CHAT_MAX = 200;
 const LOG_MAX = 100;
 
 export const emptyPlayer = () => ({ name: '', teamLock: null, posLock: null, team: null, pos: null });
@@ -73,7 +72,5 @@ export function update(change, { seenRev = null, bump = false } = {}) {
 }
 
 export const onFeed = (...args) => backend.onFeed(...args);
-export const addLog = (nick, text) => backend.addFeed('logs', { nick, text: text.slice(0, LOG_MAX) });
-export const addChat = (nick, text) => backend.addFeed('chat', { nick, text: text.slice(0, CHAT_MAX) });
-export const clearChat = () => backend.clearFeed('chat');
+export const addLog = (text) => backend.addFeed('logs', { text: text.slice(0, LOG_MAX) });
 export const clearLogs = () => backend.clearFeed('logs');

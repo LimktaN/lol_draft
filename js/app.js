@@ -3,7 +3,7 @@ import {
   assertLocksValid, drawPositions, drawTeams, duplicateIndexes, hasTeams, swapPlayers,
 } from './draw.js';
 import {
-  CHAT_MAX, NAME_MAX, addChat, addLog, clearChat, clearLogs, connect, emptyPlayer, emptyPlayers, getState, isLocal, onFeed, update,
+  NAME_MAX, addLog, clearLogs, connect, emptyPlayer, emptyPlayers, getState, isLocal, onFeed, update,
 } from './store.js';
 import { loadChampions, matches } from './champions.js';
 import { positionIcon } from './icons.js';
@@ -38,41 +38,6 @@ function showConnection(text, isOk) {
   $('connection').classList.toggle('ok', isOk);
 }
 
-/* ---------- 닉네임 ---------- */
-const NICK_KEY = 'lol-draft-nick';
-const storage = isLocal ? sessionStorage : localStorage; // 테스트에서는 창마다 다른 사람으로 본다
-let nick = (storage.getItem(NICK_KEY) || '').slice(0, NAME_MAX);
-let nickRequest = null;
-
-function showNick() {
-  $('nick-label').textContent = nick ? `닉네임: ${nick}` : '닉네임 없음';
-  $('nick-change').textContent = nick ? '변경' : '정하기';
-}
-
-// 닉네임을 받으면 true, 취소하면 false
-function askNick() {
-  nickRequest ??= new Promise((resolve) => {
-    const dialog = $('nick-dialog');
-    $('nick-input').value = nick;
-    const finish = (ok) => { nickRequest = null; if (dialog.open) dialog.close(); resolve(ok); };
-    $('nick-form').onsubmit = (e) => {
-      e.preventDefault();
-      const value = $('nick-input').value.trim();
-      if (!value) { $('nick-input').value = ''; $('nick-input').reportValidity(); return; }
-      nick = value;
-      storage.setItem(NICK_KEY, nick);
-      showNick();
-      finish(true);
-    };
-    $('nick-cancel').onclick = () => finish(false);
-    dialog.oncancel = () => finish(false);
-    dialog.showModal();
-  });
-  return nickRequest;
-}
-const ensureNick = async () => Boolean(nick) || askNick();
-$('nick-change').addEventListener('click', askNick);
-
 /* ---------- 조작 ---------- */
 // 자리를 바꾸는 조작은 앞선 조작이 저장될 때까지 다시 누를 수 없게 한다.
 function setBusy(value) {
@@ -80,7 +45,7 @@ function setBusy(value) {
   for (const id of ['draw-teams', 'draw-pos-all', 'draw-pos-A', 'draw-pos-B']) $(id).disabled = value;
 }
 
-// 모든 조작은 여기를 거친다: 닉네임 확인 → 최신 상태에 적용 → 조작 기록
+// 모든 조작은 여기를 거친다: 최신 상태에 적용 → 조작 기록
 async function operate(change, { log, done, exclusive = false, bump = false, target = 'message' }) {
   const state = getState();
   const redraw = () => getState() && render(getState());
@@ -93,11 +58,10 @@ async function operate(change, { log, done, exclusive = false, bump = false, tar
   if (locks && busy) return false;
   if (locks) setBusy(true);
   try {
-    if (!(await ensureNick())) { redraw(); return false; }
     const saved = await update(change, { bump, seenRev: exclusive ? state.rev : null });
     if (!saved) { redraw(); return false; }
     say(done || '', false, target);
-    await addLog(nick, log);
+    await addLog(log);
     return true;
   } catch (e) {
     if (e instanceof DrawError) say(e.message, true, target);
@@ -349,11 +313,11 @@ async function initChampions() {
   }
 }
 
-/* ---------- 채팅과 조작 기록 ---------- */
+/* ---------- 조작 기록 ---------- */
 const PAGE = 100;
-const feed = { chat: [], logs: [] };
-let chatLimit = PAGE;
-let stopChat = null;
+let logs = [];
+let logLimit = PAGE;
+let stopLogs = null;
 
 function timeText(at) {
   const d = new Date(at);
@@ -361,48 +325,29 @@ function timeText(at) {
   return d.toDateString() === new Date().toDateString() ? time : `${d.getMonth() + 1}/${d.getDate()} ${time}`;
 }
 
-function renderFeed() {
+function renderLogs() {
   const box = $('feed');
   const fromBottom = box.scrollHeight - box.scrollTop - box.clientHeight;
-  const items = [...feed.chat.map((m) => ({ ...m, kind: 'chat' })), ...feed.logs.map((m) => ({ ...m, kind: 'log' }))]
-    .sort((a, b) => a.at - b.at);
-  $('feed-list').replaceChildren(...items.map((m) => el('li', { className: m.kind },
-    el('b', { textContent: m.nick }), el('span', { className: 'text', textContent: m.text }),
+  $('feed-list').replaceChildren(...logs.map((m) => el('li', {},
+    el('span', { className: 'text', textContent: m.text }),
     el('time', { textContent: timeText(m.at) }))));
-  $('feed-empty').hidden = items.length > 0;
-  $('chat-more').hidden = feed.chat.length < chatLimit;
-  // 맨 아래를 보고 있을 때만 새 글을 따라 내려가고, 위쪽을 읽는 중이면 위치를 지킨다.
+  $('feed-empty').hidden = logs.length > 0;
+  $('log-more').hidden = logs.length < logLimit;
+  // 맨 아래를 보고 있을 때만 새 기록을 따라 내려가고, 위쪽을 읽는 중이면 위치를 지킨다.
   box.scrollTop = fromBottom < 60 ? box.scrollHeight : box.scrollHeight - box.clientHeight - fromBottom;
 }
 
-function listenChat() {
-  stopChat?.();
-  stopChat = onFeed('chat', chatLimit, (items) => { feed.chat = items; renderFeed(); }, onSyncError);
+function listenLogs() {
+  stopLogs?.();
+  stopLogs = onFeed('logs', logLimit, (items) => { logs = items; renderLogs(); }, onSyncError);
 }
-$('chat-more').addEventListener('click', () => { chatLimit += PAGE; listenChat(); });
-
-$('chat-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const text = $('chat-input').value.trim();
-  if (!text) return;
-  if (!connected) { say('연결이 끊겨 보내지 못했습니다.', true, 'chat-message'); return; }
-  if (!(await ensureNick())) return;
-  $('chat-input').value = '';
-  try {
-    await addChat(nick, text);
-    say('', false, 'chat-message');
-  } catch (err) {
-    console.error(err);
-    if (!$('chat-input').value) $('chat-input').value = text;
-    say('메시지를 보내지 못했습니다.', true, 'chat-message');
-  }
-});
+$('log-more').addEventListener('click', () => { logLimit += PAGE; listenLogs(); });
 
 /* ---------- 초기화 ---------- */
-$('reset-all').addEventListener('click', () => confirmThen('참가자, 팀, 포지션, 사용 불가 챔피언을 모두 지울까요? 채팅은 남습니다.', () => {
+$('reset-all').addEventListener('click', () => confirmThen('참가자, 팀, 포지션, 사용 불가 챔피언을 모두 지울까요? 조작 기록은 남습니다.', () => {
   operate(() => ({ players: emptyPlayers(), banned: [] }), { bump: true, log: '전체 초기화했습니다.', done: '전체 초기화했습니다.' });
 }));
-$('reset-players').addEventListener('click', () => confirmThen('참가자 이름, 고정 설정, 팀과 포지션 결과를 지울까요? 사용 불가 챔피언과 채팅은 남습니다.', () => {
+$('reset-players').addEventListener('click', () => confirmThen('참가자 이름, 고정 설정, 팀과 포지션 결과를 지울까요? 사용 불가 챔피언과 조작 기록은 남습니다.', () => {
   operate(() => ({ players: emptyPlayers() }), { bump: true, target: 'players-message', log: '참가자를 초기화했습니다.', done: '참가자를 초기화했습니다.' });
 }));
 $('reset-teams').addEventListener('click', () => confirmThen('팀과 포지션 결과를 지울까요? 참가자 이름과 고정 설정은 남습니다.', () => {
@@ -414,22 +359,15 @@ $('reset-positions').addEventListener('click', () => confirmThen('포지션 결�
 $('reset-banned').addEventListener('click', () => confirmThen('사용 불가 챔피언을 모두 지울까요?', () => {
   operate(() => ({ banned: [] }), { target: 'ban-message', log: '사용 불가 챔피언을 초기화했습니다.', done: '사용 불가 챔피언을 초기화했습니다.' });
 }));
-$('reset-chat').addEventListener('click', () => confirmThen('채팅과 조작 기록을 모두 지울까요? 되돌릴 수 없습니다.', async () => {
-  if (!connected || !(await ensureNick())) return;
-  try {
-    await clearChat();
-  } catch (e) {
-    console.error(e);
-    say('채팅을 지우지 못했습니다.', true, 'chat-message');
-    return;
-  }
+$('reset-logs').addEventListener('click', () => confirmThen('조작 기록을 모두 지울까요? 되돌릴 수 없습니다.', async () => {
+  if (!connected) { say('연결이 끊겨 지우지 못했습니다.', true, 'log-message'); return; }
   try {
     await clearLogs();
-    await addLog(nick, '채팅을 초기화했습니다.');
-    say('', false, 'chat-message');
+    await addLog('조작 기록을 초기화했습니다.');
+    say('', false, 'log-message');
   } catch (e) {
     console.error(e);
-    say('채팅은 지웠지만 조작 기록은 지우지 못했습니다. Firebase 보안 규칙을 확인해 주세요.', true, 'chat-message');
+    say('조작 기록을 지우지 못했습니다. 잠시 후 다시 시도해 주세요.', true, 'log-message');
   }
 }));
 
@@ -476,9 +414,7 @@ function onSyncError(e) {
   say('데이터베이스 접근이 거부되었습니다. Firebase 보안 규칙이 게시되었는지 확인해 주세요.', true);
 }
 
-$('chat-input').maxLength = CHAT_MAX;
-for (const id of ['nick-input', 'swap-name']) $(id).maxLength = NAME_MAX;
-showNick();
+$('swap-name').maxLength = NAME_MAX;
 renderBoard({ players: Array.from({ length: PLAYER_COUNT }, emptyPlayer), rev: 0 });
 shown = null;
 initChampions();
@@ -493,8 +429,7 @@ connect({
   },
   onError: (e) => { denied = true; onSyncError(e); },
 }).then(() => {
-  listenChat();
-  onFeed('logs', 50, (items) => { feed.logs = items; renderFeed(); }, onSyncError);
+  listenLogs();
 }).catch((e) => {
   console.error(e);
   showConnection('연결 실패', false);

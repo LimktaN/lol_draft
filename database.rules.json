@@ -24,22 +24,11 @@
         },
         "$other": { ".validate": false }
       },
-      "chat": {
-        ".write": "!newData.exists()",
-        "$id": {
-          ".write": "!data.exists() && newData.exists()",
-          ".validate": "newData.hasChildren(['nick', 'text', 'at'])",
-          "nick": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
-          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
-          "at": { ".validate": "newData.val() === now" },
-          "$other": { ".validate": false }
-        }
-      },
       "logs": {
         ".write": "!newData.exists()",
         "$id": {
           ".write": "!data.exists() && newData.exists()",
-          ".validate": "newData.hasChildren(['nick', 'text', 'at'])",
+          ".validate": "newData.hasChildren(['text', 'at'])",
           "nick": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
           "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
           "at": { ".validate": "newData.val() === now" },

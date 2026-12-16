@@ -68,14 +68,12 @@ def make_context(new_context, server_url):
 
 @pytest.fixture
 def open_draft(server_url):
-    """참가자 한 명의 창을 연다. 같은 context의 창끼리는 데이터가 공유된다."""
+    """한 사람의 창을 연다. 같은 context의 창끼리는 데이터가 공유된다."""
     errors = []
 
-    def open_(context, nick="테스터"):
+    def open_(context):
         page = context.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
-        if nick:
-            page.add_init_script(f"sessionStorage.setItem('lol-draft-nick', {json.dumps(nick)})")
         page.goto(f"{server_url}/?backend=local")
         draft = DraftPage(page)
         draft.wait_ready()

@@ -110,46 +110,63 @@ def test_ban_and_unban_champion(draft):
     expect(draft.champion("아리")).to_have_attribute("aria-pressed", "false")
 
 
-def test_chat_shows_html_as_text(draft):
-    text = "<img src=x onerror=alert(1)> 안녕"
-    draft.chat(text)
-    expect(draft.feed.locator("li.chat .text")).to_have_text(text)
+def test_works_without_chat_or_nickname(draft):
+    draft.champion("아리").click()
+    expect(draft.banned).to_contain_text("아리")
+    expect(draft.feed.locator("li")).to_have_count(1)
+    expect(draft.page.locator("dialog[open]")).to_have_count(0)
+    for word in ("채팅", "닉네임", "보내기"):
+        expect(draft.page.locator("body")).not_to_contain_text(word)
+
+
+def test_log_shows_html_as_text(draft):
+    name = "<img src=x>"
+    draft.id("name-0").fill(name)
+    draft.id("name-0").press("Enter")
+    expect(draft.feed).to_contain_text(name)
     expect(draft.feed.locator("img")).to_have_count(0)
-    expect(draft.id("chat-input")).to_have_value("")
-    expect(draft.id("chat-input")).to_have_attribute("maxlength", "200")
 
 
-def test_chat_loads_older_messages_on_request(draft):
+def test_old_log_with_nickname_shows_only_text(draft):
+    draft.page.evaluate("""async () => {
+        const b = await import('/js/backend-local.js');
+        await b.addFeed('logs', { nick: '영희', text: '예전 기록' });
+    }""")
+    expect(draft.feed.locator("li .text")).to_have_text("예전 기록")
+    expect(draft.feed).not_to_contain_text("영희")
+
+
+def test_older_logs_are_loaded_on_request(draft):
     draft.page.evaluate("""async () => {
         const s = await import('/js/store.js');
-        for (let i = 0; i < 105; i++) await s.addChat('영희', '메시지 ' + i);
+        for (let i = 0; i < 105; i++) await s.addLog('기록 ' + i);
     }""")
-    chats = draft.feed.locator("li.chat")
-    expect(chats).to_have_count(100)
-    draft.id("chat-more").click()
-    expect(chats).to_have_count(105)
-    expect(draft.id("chat-more")).to_be_hidden()
+    logs = draft.feed.locator("li")
+    expect(logs).to_have_count(100)
+    draft.id("log-more").click()
+    expect(logs).to_have_count(105)
+    expect(draft.id("log-more")).to_be_hidden()
 
 
-# 초기화별로 남아야 하는 것: (이름 수, 팀, 포지션, 고정, 사용 불가 챔피언, 채팅)
+# 초기화별로 남아야 하는 것: (이름 수, 팀, 포지션, 고정, 사용 불가 챔피언, 이전 기록)
 @pytest.mark.parametrize("name, remains", [
-    ("positions", ("10/10명", True, False, True, 1, 1)),
-    ("teams", ("10/10명", False, False, True, 1, 1)),
-    ("players", ("0/10명", False, False, False, 1, 1)),
-    ("banned", ("10/10명", True, True, True, 0, 1)),
-    ("chat", ("10/10명", True, True, True, 1, 0)),
-    ("all", ("0/10명", False, False, False, 0, 1)),
+    ("positions", ("10/10명", True, False, True, 1, True)),
+    ("teams", ("10/10명", False, False, True, 1, True)),
+    ("players", ("0/10명", False, False, False, 1, True)),
+    ("banned", ("10/10명", True, True, True, 0, True)),
+    ("logs", ("10/10명", True, True, True, 1, False)),
+    ("all", ("0/10명", False, False, False, 0, True)),
 ])
 def test_reset_clears_only_its_scope(draft, name, remains):
-    count, team, pos, lock, banned, chat = remains
+    count, team, pos, lock, banned, old_logs = remains
     draft.fill_players()
     draft.lock_position(0, "탑")
     expect(draft.feed).to_contain_text("철수: 탑 고정")
     draft.draw_teams()
     draft.draw_positions()
     draft.champion("아리").click()
-    draft.chat("안녕")
-    expect(draft.feed.locator("li.chat")).to_have_count(1)
+    expect(draft.feed).to_contain_text("아리")
+    before = draft.feed.locator("li").count()
 
     draft.reset(name)
     expect(draft.feed).to_contain_text("초기화했습니다")
@@ -158,16 +175,7 @@ def test_reset_clears_only_its_scope(draft, name, remains):
     expect(draft.id("team-A").locator(".pos svg")).to_have_count(5 if pos else 0)
     expect(draft.id("posLock-0")).to_have_value("TOP" if lock else "")
     expect(draft.banned.locator("li")).to_have_count(banned)
-    expect(draft.feed.locator("li.chat")).to_have_count(chat)
-
-
-def test_chat_reset_also_clears_logs(draft):
-    draft.fill_players()
-    draft.chat("안녕")
-    expect(draft.feed.locator("li")).to_have_count(2)
-    draft.reset("chat")
-    expect(draft.feed.locator("li")).to_have_count(1)
-    expect(draft.feed).to_contain_text("채팅을 초기화했습니다.")
+    expect(draft.feed.locator("li")).to_have_count(before + 1 if old_logs else 1)
 
 
 def test_reset_can_be_cancelled(draft):
@@ -230,21 +238,21 @@ def test_swap_buttons_are_shown_only_for_other_team(draft):
 def test_action_buttons_look_like_buttons(draft):
     """테두리가 배경과 구분되지 않으면 글자처럼 보이므로 색이 있는지 확인한다."""
     draft.draw_all()
-    buttons = draft.page.locator("[id^='reset-'], .seat-button, #nick-change, [data-testid='distribute']")
-    expect(buttons).to_have_count(18)
+    buttons = draft.page.locator("[id^='reset-'], .seat-button, [data-testid='distribute']")
+    expect(buttons).to_have_count(17)
     for style in buttons.evaluate_all(
         "els => els.map(e => { const s = getComputedStyle(e); return [s.borderTopColor, s.borderTopWidth]; })"
     ):
         assert style[0] != "rgba(0, 0, 0, 0)" and style[1] == "1px", style
 
 
-def test_chat_is_last_on_mobile_and_beside_board_on_pc(draft, screen_size):
+def test_logs_are_last_on_mobile_and_beside_board_on_pc(draft, screen_size):
     box = lambda name: draft.page.locator(f".{name}-section").bounding_box()
-    chat, board, ban = box("chat"), box("board"), box("ban")
+    log, board, ban = box("log"), box("board"), box("ban")
     if screen_size == "mobile":
-        assert chat["y"] >= ban["y"] + ban["height"]
+        assert log["y"] >= ban["y"] + ban["height"]
     else:
-        assert chat["x"] >= board["x"] + board["width"] and abs(chat["y"] - board["y"]) < 5
+        assert log["x"] >= board["x"] + board["width"] and abs(log["y"] - board["y"]) < 5
 
 
 def test_draw_buttons_change_to_redraw_after_drawing(draft):

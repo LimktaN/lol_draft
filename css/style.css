@@ -118,31 +118,25 @@ dialog p { margin: 0 0 20px; }
 .connection { margin: 0 auto 0 14px; font-size: .875rem; color: #ff9a92; }
 .connection.ok { color: #7fd6a4; }
 
-/* 채팅 */
+/* 조작 기록 */
 .feed { height: 320px; overflow-y: auto; background: var(--raised); border-radius: 12px; padding: 12px; }
 .feed ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.feed li { display: flex; align-items: baseline; gap: 8px; font-size: .9375rem; line-height: 1.4; }
-.feed b { flex: none; max-width: 40%; overflow-wrap: anywhere; }
+.feed li { display: flex; align-items: baseline; gap: 8px; font-size: .875rem; line-height: 1.4; }
 .feed .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .feed time { flex: none; color: var(--muted); font-size: .75rem; }
-.feed .log, .feed .log b { color: var(--muted); font-size: .8125rem; font-weight: 500; }
-#chat-more { display: block; margin: 0 auto 8px; }
-.nick-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; color: var(--muted); font-size: .875rem; }
-.chat-form { display: flex; gap: 8px; }
-.chat-form button { flex: none; }
-#nick-input { margin-bottom: 20px; }
+#log-more { display: block; margin: 0 auto 8px; }
 
 .bulk { display: flex; gap: 8px; }
 .bulk textarea { resize: vertical; min-height: 64px; padding: 8px 12px; }
 .bulk button { flex: none; }
-.players-section .message, .chat-section .message, .ban-section .message { text-align: left; margin: 6px 0; min-height: 0; }
-.players-section .message:empty, .chat-section .message:empty { margin: 4px 0; }
+.players-section .message, .log-section .message, .ban-section .message { text-align: left; margin: 6px 0; min-height: 0; }
+.players-section .message:empty, .log-section .message:empty { margin: 4px 0; }
 
 @media (min-width: 1100px) {
   .top, main, footer { max-width: 1340px; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 32px; }
   main > section { grid-column: 1; }
-  main > .chat-section { grid-column: 2; grid-row: 1 / span 3; margin-top: 20px; position: sticky; top: 20px; align-self: start; }
+  main > .log-section { grid-column: 2; grid-row: 1 / span 3; margin-top: 20px; position: sticky; top: 20px; align-self: start; }
   .feed { height: min(560px, calc(100vh - 260px)); }
 }
 

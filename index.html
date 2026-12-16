@@ -6,7 +6,7 @@
   <meta name="description" content="리그 오브 레전드 5:5 내전 팀과 포지션 추첨">
   <title>LOL Draft</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234c9bff' d='M2 4h9v16H2z'/%3E%3Cpath fill='%23ff6b61' d='M13 4h9v16h-9z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <header class="top">
@@ -78,23 +78,17 @@
       <p class="message" id="ban-message" role="status"></p>
     </section>
 
-    <section class="chat-section" aria-labelledby="chat-title">
+    <section class="log-section" aria-labelledby="log-title">
       <div class="section-head">
-        <h2 id="chat-title">채팅</h2>
-        <div class="actions"><button type="button" class="reset" id="reset-chat" data-testid="reset-chat">채팅 초기화</button></div>
+        <h2 id="log-title">조작 기록</h2>
+        <div class="actions"><button type="button" class="reset" id="reset-logs" data-testid="reset-logs">기록 초기화</button></div>
       </div>
-      <div class="feed" id="feed" tabindex="0" aria-label="채팅과 조작 기록">
-        <button type="button" class="quiet small" id="chat-more" data-testid="chat-more" hidden>이전 대화 더 보기</button>
-        <p class="hint" id="feed-empty">아직 대화가 없습니다. 추첨 같은 조작도 여기에 기록됩니다.</p>
+      <div class="feed" id="feed" tabindex="0" aria-label="조작 기록">
+        <button type="button" class="quiet small" id="log-more" data-testid="log-more" hidden>이전 기록 더 보기</button>
+        <p class="hint" id="feed-empty">아직 기록이 없습니다. 추첨이나 교체를 하면 여기에 표시됩니다.</p>
         <ul id="feed-list" data-testid="feed"></ul>
       </div>
-      <div class="nick-row"><span id="nick-label" data-testid="nick-label"></span>
-        <button type="button" class="accent-soft small" id="nick-change" data-testid="nick-change"></button></div>
-      <form class="chat-form" id="chat-form">
-        <input id="chat-input" data-testid="chat-input" autocomplete="off" placeholder="메시지 입력" aria-label="메시지">
-        <button type="submit" class="accent-soft" data-testid="chat-send">보내기</button>
-      </form>
-      <p class="message" id="chat-message" role="status"></p>
+      <p class="message" id="log-message" role="status"></p>
     </section>
   </main>
 
@@ -112,17 +106,6 @@
     </form>
   </dialog>
 
-  <dialog id="nick-dialog" data-testid="nick-dialog" aria-labelledby="nick-title">
-    <form id="nick-form">
-      <p id="nick-title">채팅과 조작 기록에 표시할 닉네임을 입력하세요.</p>
-      <input id="nick-input" data-testid="nick-input" required autocomplete="off" aria-label="닉네임">
-      <div class="dialog-actions">
-        <button type="button" class="quiet" id="nick-cancel">취소</button>
-        <button type="submit" class="primary" data-testid="nick-ok">확인</button>
-      </div>
-    </form>
-  </dialog>
-
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>
